@@ -101,7 +101,7 @@ export const AuthCallbackPage = () => {
         {errorMsg ? "Authentication Error" : "Synchronizing Sanctuary Session"}
       </h2>
       <p className="font-body text-xs text-[#F7F5EE]/60 mt-2 max-w-sm">
-        {errorMsg ? errorMsg : "Please wait while we verify your Google credentials with the AVELIS digital codex..."}
+        {errorMsg ? errorMsg : "Please wait while we verify your Google credentials with the ANVELIS digital codex..."}
       </p>
     </div>
   );

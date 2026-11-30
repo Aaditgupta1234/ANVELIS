@@ -310,7 +310,7 @@ export const CollectionsGrid = ({ collections = [], isLoading = false }) => {
               id: `bundle-loan-${b.id || Math.random()}`,
               bookId: b.id,
               title: b.title,
-              author: b.author || "AVELIS Press",
+              author: b.author || "ANVELIS Press",
               coverImage: b.coverImage || "https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format,compress&fit=crop&w=400&q=75&fm=webp",
               borrowedAt: new Date().toISOString(),
               dueDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
@@ -373,7 +373,7 @@ export const CollectionsGrid = ({ collections = [], isLoading = false }) => {
           matched.push({
             id: String(id),
             title: `Volume #${idx + 1} (${bundle.title || "Archive Bundle"})`,
-            author: "AVELIS Press",
+            author: "ANVELIS Press",
             coverImage: "https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format,compress&fit=crop&w=400&q=75&fm=webp",
             category: bundle.category || "Classics"
           });

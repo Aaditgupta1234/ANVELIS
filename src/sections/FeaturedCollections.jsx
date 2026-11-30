@@ -107,7 +107,7 @@ export const FeaturedCollections = () => {
                 key={book.id || idx}
                 variant={idx === 0 ? "featuredLarge" : "featured"}
                 title={book.title}
-                author={book.author || book.authorsList?.[0]?.name || "AVELIS Press"}
+                author={book.author || book.authorsList?.[0]?.name || "ANVELIS Press"}
                 tag={book.category || book.tag || "CURATED ARCHIVE"}
                 image={book.coverImage || book.image}
               />

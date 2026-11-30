@@ -37,9 +37,9 @@ export const LibraryPage = () => {
 
     return (<div className="min-h-screen bg-[#07111F] text-on-background relative flex flex-col">
       <Helmet>
-        <title>Library | Browse Books — AVELIS</title>
-        <meta name="description" content="Browse thousands of curated titles in the AVELIS digital library. Filter by genre, author, and era. Borrow, purchase, or read online." />
-        <link rel="canonical" href="https://avelis-alpha.vercel.app/library" />
+        <title>Library | Browse Books — ANVELIS</title>
+        <meta name="description" content="Browse thousands of curated titles in the ANVELIS digital library. Filter by genre, author, and era. Borrow, purchase, or read online." />
+        <link rel="canonical" href="https://anvelis-alpha.vercel.app/library" />
       </Helmet>
       <div className="paper-grain"></div>
       <ProgressBar />

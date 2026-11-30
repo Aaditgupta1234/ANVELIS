@@ -42,7 +42,7 @@ export const BookGrid = ({ books, viewMode, isLoading, error, pagination, onPage
                 Trending This Week
               </h3>
               <p className="text-on-surface-variant/60 font-body text-sm md:text-base italic">
-                {isLoading ? "Retrieving codex listings..." : "What the AVELIS community is discussing"}
+                {isLoading ? "Retrieving codex listings..." : "What the ANVELIS community is discussing"}
               </p>
             </div>
           )}

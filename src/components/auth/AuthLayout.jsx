@@ -45,7 +45,7 @@ export const AuthLayout = ({ children }) => {
         {/* Bottom: Footer note */}
         <div className="hidden lg:block">
           <p className="font-display text-[9px] tracking-[0.2em] text-[#F7F5EE]/40 uppercase">
-            © {new Date().getFullYear()} AVELIS. All rights reserved.
+            © {new Date().getFullYear()} ANVELIS. All rights reserved.
           </p>
         </div>
       </div>
@@ -58,7 +58,7 @@ export const AuthLayout = ({ children }) => {
         {/* Mobile footer note */}
         <div className="block lg:hidden mt-12 text-center">
           <p className="font-display text-[9px] tracking-[0.2em] text-[#F7F5EE]/40 uppercase">
-            © {new Date().getFullYear()} AVELIS. All rights reserved.
+            © {new Date().getFullYear()} ANVELIS. All rights reserved.
           </p>
         </div>
       </div>

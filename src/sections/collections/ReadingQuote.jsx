@@ -10,7 +10,7 @@ export const ReadingQuote = () => {
         </blockquote>
         <div className="w-12 h-px bg-primary mx-auto mb-6"></div>
         <cite className="font-display text-[10px] text-white/50 uppercase tracking-[0.3em] not-italic">
-          THE AVELIS ARCHIVE PHILOSOPHY
+          THE ANVELIS ARCHIVE PHILOSOPHY
         </cite>
       </div>
     </AnimatedSection>);

@@ -92,9 +92,9 @@ export const CollectionsPage = () => {
   return (
     <div className="min-h-screen bg-background relative overflow-hidden flex flex-col">
       <Helmet>
-        <title>Curated Collections — AVELIS</title>
-        <meta name="description" content="Explore hand-curated reading bundles and thematic collections in the AVELIS digital library — from classic literature to modern philosophy." />
-        <link rel="canonical" href="https://avelis-alpha.vercel.app/collections" />
+        <title>Curated Collections — ANVELIS</title>
+        <meta name="description" content="Explore hand-curated reading bundles and thematic collections in the ANVELIS digital library — from classic literature to modern philosophy." />
+        <link rel="canonical" href="https://anvelis-alpha.vercel.app/collections" />
       </Helmet>
       <Navbar />
 

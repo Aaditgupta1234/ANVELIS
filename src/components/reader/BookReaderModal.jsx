@@ -777,7 +777,7 @@ export const BookReaderModal = ({ isOpen, onClose, book }) => {
         <div className="flex flex-col justify-between h-full py-4">
           <div className="text-center space-y-4 pt-6">
             <span className="font-display text-[9px] tracking-[0.3em] text-[#C9A227] uppercase block">
-              AVELIS DIGITAL ARCHIVE • FIRST EDITION
+              ANVELIS DIGITAL ARCHIVE • FIRST EDITION
             </span>
             <h1 className="font-serif text-2xl sm:text-3xl text-neutral-900 tracking-tight font-bold px-4">
               {book.title}
@@ -798,7 +798,7 @@ export const BookReaderModal = ({ isOpen, onClose, book }) => {
 
           <div className="border-t border-neutral-200 pt-3 flex justify-between items-center text-[10px] font-serif text-neutral-400">
             <span>ISBN: {book.isbn || "978-0-7475-3269-9"}</span>
-            <span>AVELIS ARCHIVAL CODEX</span>
+            <span>ANVELIS ARCHIVAL CODEX</span>
             <span>PAGE 1 OF {totalPages}</span>
           </div>
         </div>
@@ -824,7 +824,7 @@ export const BookReaderModal = ({ isOpen, onClose, book }) => {
                 <span>+ Add Note</span>
               </button>
             )}
-            <span>{book.author || "AVELIS ARCHIVE"}</span>
+            <span>{book.author || "ANVELIS ARCHIVE"}</span>
           </div>
         </div>
 
@@ -897,7 +897,7 @@ export const BookReaderModal = ({ isOpen, onClose, book }) => {
 
         {/* Page Footer */}
         <div className="flex justify-between items-center text-[10px] font-serif text-neutral-400 border-t border-neutral-200 pt-2 mt-4">
-          <span>AVELIS DIGITAL ARCHIVE</span>
+          <span>ANVELIS DIGITAL ARCHIVE</span>
           <span className="font-semibold text-neutral-600">PAGE {pageNum} OF {totalPages}</span>
           <span>VOLUME {Math.ceil(pageNum / 10)}</span>
         </div>

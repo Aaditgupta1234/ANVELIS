@@ -27,7 +27,7 @@ export const Footer = () => {
       <div className="max-w-container-max mx-auto px-gutter grid grid-cols-1 lg:grid-cols-4 gap-20">
         <div className="lg:col-span-1">
           <Link to="/" className="focus:outline-none focus:ring-2 focus:ring-primary/40 rounded-lg inline-block mb-8">
-            <div className="font-display text-4xl text-primary tracking-[0.2em] cursor-pointer">AVELIS</div>
+            <div className="font-display text-4xl text-primary tracking-[0.2em] cursor-pointer">ANVELIS</div>
           </Link>
           <p className="text-on-background/50 font-light text-sm leading-relaxed mb-8">
             An ecosystem dedicated to the preservation and elevation of the written word. Crafting digital sanctuaries for the discerning bibliophile.
@@ -78,7 +78,7 @@ export const Footer = () => {
       
       <div className="max-w-container-max mx-auto px-gutter mt-32 pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-8">
         <p className="font-display text-[9px] tracking-[0.4em] text-white/20 uppercase">
-          © 2024 AVELIS. CRAFTED FOR THE DISCERNING BIBLIOPHILE.
+          © 2024 ANVELIS. CRAFTED FOR THE DISCERNING BIBLIOPHILE.
         </p>
         <div className="flex gap-10">
           <span className="material-symbols-outlined text-white/20 text-sm cursor-pointer hover:text-primary transition-colors" aria-label="Toggle audio">volume_up</span>

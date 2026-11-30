@@ -72,7 +72,7 @@ export const ProfileView = ({ showToast }) => {
           Profile
         </h2>
         <p className="font-body text-xs text-[#F7F5EE]/60 mt-2">
-          Manage your identity within the AVELIS Archive.
+          Manage your identity within the ANVELIS Archive.
         </p>
       </div>
 

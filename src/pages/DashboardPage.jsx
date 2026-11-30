@@ -500,7 +500,7 @@ export const DashboardPage = () => {
                       </p>
                       <div className="w-12 h-[1px] bg-[#C9A227]/30" />
                       <p className="font-display text-[10px] tracking-[0.2em] text-[#C9A227] uppercase">
-                        AVELIS ARCHIVAL CODEX
+                        ANVELIS ARCHIVAL CODEX
                       </p>
                     </div>
                   </div>

@@ -276,9 +276,9 @@ export const ReadingJournalPage = () => {
   return (
     <div className="min-h-screen bg-[#07111F] text-on-background relative flex flex-col overflow-hidden">
       <Helmet>
-        <title>Reading Journal — AVELIS</title>
-        <meta name="description" content="Discover reader reflections and personal reading journals from the AVELIS community. Share your own meditations on the books you love." />
-        <link rel="canonical" href="https://avelis-alpha.vercel.app/journal" />
+        <title>Reading Journal — ANVELIS</title>
+        <meta name="description" content="Discover reader reflections and personal reading journals from the ANVELIS community. Share your own meditations on the books you love." />
+        <link rel="canonical" href="https://anvelis-alpha.vercel.app/journal" />
       </Helmet>
       {/* Paper Grain Texture */}
       <div className="paper-grain" />

@@ -16,7 +16,7 @@ AVELIS is a production-grade, full-stack Digital Reading Platform that combines 
 [![Prisma](https://img.shields.io/badge/Prisma-6.x-2D3748.svg?style=flat&logo=prisma&logoColor=white)](#-technology-stack)
 [![Supabase](https://img.shields.io/badge/Supabase-Database%20%26%20Storage-3ECF8E.svg?style=flat&logo=supabase&logoColor=white)](#-technology-stack)
 [![Docker](https://img.shields.io/badge/Docker-Supported-2496ED.svg?style=flat&logo=docker&logoColor=white)](#️-technology-stack)
-[![Frontend Deployment](https://img.shields.io/badge/Vercel-Deployed-000000.svg?style=flat&logo=vercel&logoColor=white)](https://avelis-alpha.vercel.app)
+[![Frontend Deployment](https://img.shields.io/badge/Vercel-Deployed-000000.svg?style=flat&logo=vercel&logoColor=white)](https://anvelis-alpha.vercel.app)
 [![Backend Deployment](https://img.shields.io/badge/Render-Deployed-46E3B7.svg?style=flat&logo=render&logoColor=white)](https://avelis-api.onrender.com)
 
 ---
@@ -55,7 +55,7 @@ AVELIS is a production-grade, full-stack Digital Reading Platform that combines 
 
 The application is deployed across cloud infrastructure:
 
-* **Frontend Application:** [https://avelis-alpha.vercel.app](https://avelis-alpha.vercel.app)
+* **Frontend Application:** [https://anvelis-alpha.vercel.app](https://anvelis-alpha.vercel.app)
 * **Backend API Base:** [https://avelis-api.onrender.com](https://avelis-api.onrender.com)
 * **API Health Endpoint:** [https://avelis-api.onrender.com/api/v1/health](https://avelis-api.onrender.com/api/v1/health)
 * **Interactive API Reference:** See [docs/API.md](docs/API.md)

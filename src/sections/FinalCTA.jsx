@@ -21,7 +21,7 @@ export const FinalCTA = () => {
         <h2 className="font-display text-6xl md:text-8xl leading-tight">Your Next Story <br /> Starts Here.</h2>
         <div className="w-full h-[1px] bg-primary/20 relative divider-diamond mb-12"></div>
         <p className="text-on-background/60 text-xl font-light max-w-2xl mx-auto leading-relaxed">
-          Step into the AVELIS sanctuary. Whether you seek the wisdom of the ancients or the thrill of the modern era, your seat in the circle awaits.
+          Step into the ANVELIS sanctuary. Whether you seek the wisdom of the ancients or the thrill of the modern era, your seat in the circle awaits.
         </p>
         <Link to="/login">
           <motion.button whileHover={{

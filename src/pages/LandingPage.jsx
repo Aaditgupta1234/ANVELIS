@@ -16,9 +16,9 @@ import { Helmet } from "react-helmet-async";
 export const LandingPage = () => {
     return (<>
       <Helmet>
-        <title>AVELIS | The Discerning Bibliophile's Sanctuary</title>
-        <meta name="description" content="AVELIS is a premium digital library experience combining curated collections, intelligent discovery, reading journals, and immersive digital reading." />
-        <link rel="canonical" href="https://avelis-alpha.vercel.app/" />
+        <title>ANVELIS | The Discerning Bibliophile's Sanctuary</title>
+        <meta name="description" content="ANVELIS is a premium digital library experience combining curated collections, intelligent discovery, reading journals, and immersive digital reading." />
+        <link rel="canonical" href="https://anvelis-alpha.vercel.app/" />
       </Helmet>
       <div className="paper-grain"></div>
       <ProgressBar />

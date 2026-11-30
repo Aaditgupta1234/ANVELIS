@@ -612,7 +612,7 @@ const CatalogManagerInner = () => {
   const [announcementText, setAnnouncementText] = useState(() => {
     return (
       localStorage.getItem("avelis_announcement_text") ||
-      "Welcome to AVELIS — Enjoy 20% Off All Curated Bundling & Physical Archives this Season."
+      "Welcome to ANVELIS — Enjoy 20% Off All Curated Bundling & Physical Archives this Season."
     );
   });
 

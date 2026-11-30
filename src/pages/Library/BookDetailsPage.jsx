@@ -323,12 +323,12 @@ export const BookDetailsPage = () => {
   return (
     <div className="min-h-screen bg-[#07111F] text-[#F7F5EE] relative flex flex-col justify-between">
       <Helmet>
-        <title>{book.title} by {book.author} | AVELIS</title>
+        <title>{book.title} by {book.author} | ANVELIS</title>
         <meta
           name="description"
-          content={`Read "${book.title}" by ${book.author} on AVELIS. ${(book.description || '').slice(0, 120).trim()}${book.description && book.description.length > 120 ? '...' : ''}`}
+          content={`Read "${book.title}" by ${book.author} on ANVELIS. ${(book.description || '').slice(0, 120).trim()}${book.description && book.description.length > 120 ? '...' : ''}`}
         />
-        <link rel="canonical" href={`https://avelis-alpha.vercel.app/book/${book.id}`} />
+        <link rel="canonical" href={`https://anvelis-alpha.vercel.app/book/${book.id}`} />
       </Helmet>
       <div className="paper-grain opacity-5 pointer-events-none"/>
       <ProgressBar />
@@ -396,7 +396,7 @@ export const BookDetailsPage = () => {
                 </p>
 
                 <p className="font-body text-sm text-[#F7F5EE]/75 leading-relaxed pt-2">
-                  {book.description || "No description is currently archived for this work. This volume represents a rare addition to the AVELIS digital archives."}
+                  {book.description || "No description is currently archived for this work. This volume represents a rare addition to the ANVELIS digital archives."}
                 </p>
               </div>
 
@@ -654,7 +654,7 @@ export const BookDetailsPage = () => {
                     Sign in to leave a review
                   </p>
                   <p className="font-body text-xs text-[#F7F5EE]/30">
-                    Share your thoughts with the AVELIS community.
+                    Share your thoughts with the ANVELIS community.
                   </p>
                 </div>
                 <Link

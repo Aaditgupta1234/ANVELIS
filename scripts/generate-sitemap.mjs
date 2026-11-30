@@ -5,7 +5,7 @@
 
 import { writeFileSync } from 'fs';
 
-const BASE_URL = 'https://avelis-alpha.vercel.app';
+const BASE_URL = 'https://anvelis-alpha.vercel.app';
 
 // Always reflects the actual build / deploy date — never stale.
 const today = new Date().toISOString().split('T')[0];

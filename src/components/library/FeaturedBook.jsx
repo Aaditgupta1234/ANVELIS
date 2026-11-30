@@ -128,7 +128,7 @@ export const FeaturedBook = () => {
     };
 
     const categoryText = currentBook.category || currentBook.categories?.[0]?.category?.name || "FEATURED COLLECTION";
-    const authorText = currentBook.author || (currentBook.authors && currentBook.authors[0]?.author?.fullName) || "AVELIS ARCHIVE";
+    const authorText = currentBook.author || (currentBook.authors && currentBook.authors[0]?.author?.fullName) || "ANVELIS ARCHIVE";
     const ratingValue = currentBook.rating || 4.9;
     const yearValue = currentBook.year || currentBook.publicationYear || 2026;
 
@@ -204,7 +204,7 @@ export const FeaturedBook = () => {
                 </div>
 
                 <p className="font-body text-xs sm:text-sm text-[#F7F5EE]/75 max-w-xl leading-relaxed line-clamp-2">
-                  {currentBook.description || "A masterwork of literature preserved within the AVELIS digital sanctuary for discerning readers."}
+                  {currentBook.description || "A masterwork of literature preserved within the ANVELIS digital sanctuary for discerning readers."}
                 </p>
               </motion.div>
             </AnimatePresence>

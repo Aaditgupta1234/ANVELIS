@@ -41,7 +41,7 @@ export const Navbar = () => {
         <div className="max-w-container-max mx-auto px-gutter flex justify-between items-center">
           <Link to="/">
             <motion.div whileHover={{ scale: 1.02 }} transition={springs.smooth} className="font-display text-2xl tracking-[0.2em] text-primary cursor-pointer">
-              AVELIS
+              ANVELIS
             </motion.div>
           </Link>
           <div className="hidden lg:flex gap-12 font-display text-[11px] tracking-[0.2em] uppercase">

@@ -1,5 +1,5 @@
-# robots.txt — AVELIS
-# https://avelis-alpha.vercel.app
+# robots.txt — ANVELIS
+# https://anvelis-alpha.vercel.app
 
 User-agent: *
 Allow: /
@@ -9,4 +9,4 @@ Disallow: /dashboard
 Disallow: /dashboard/catalog
 Disallow: /auth/callback
 
-Sitemap: https://avelis-alpha.vercel.app/sitemap.xml
+Sitemap: https://anvelis-alpha.vercel.app/sitemap.xml

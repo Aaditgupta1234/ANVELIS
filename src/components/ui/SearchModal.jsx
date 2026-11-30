@@ -107,7 +107,7 @@ export const SearchModal = ({ isOpen, onClose }) => {
                         title: r.title || r.bookTitle || "Reading Reflection",
                         content: r.content || r.notes || "",
                         bookTitle: r.bookTitle || "",
-                        authorName: r.authorName || r.user?.fullName || "Avelis Reader",
+                        authorName: r.authorName || r.user?.fullName || "Anvelis Reader",
                         type: "reflection"
                     });
                 });
@@ -235,7 +235,7 @@ export const SearchModal = ({ isOpen, onClose }) => {
                                 {book.title}
                               </h4>
                               <p className="font-body text-xs text-white/50">
-                                by {book.author || "AVELIS Press"} • <span className="text-[#C9A227]/80">{book.category || "General"}</span>
+                                by {book.author || "ANVELIS Press"} • <span className="text-[#C9A227]/80">{book.category || "General"}</span>
                               </p>
                             </div>
                           </div>

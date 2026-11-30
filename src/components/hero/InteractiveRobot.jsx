@@ -8,7 +8,7 @@ import { useState, useEffect, useRef, lazy, Suspense } from "react";
 const SplineLazy = lazy(() => import("@splinetool/react-spline"));
 
 import * as THREE from "three";
-// ─── AVELIS Brand Palette ───────────────────────────────────────────────────
+// ─── ANVELIS Brand Palette ───────────────────────────────────────────────────
 const PALETTE = {
     deepNavy: new THREE.Color(0x07111F),
     surface: new THREE.Color(0x0D1830),
@@ -50,7 +50,7 @@ function safeSet(material, prop, value) {
         material[prop] = value;
     }
 }
-// ─── Core: Restyle a single material to AVELIS brand ────────────────────────
+// ─── Core: Restyle a single material to ANVELIS brand ────────────────────────
 function restyleMaterial(material) {
     // Only touch standard PBR materials; leave shaders, sprites, etc. alone
     if (!(material instanceof THREE.MeshStandardMaterial) &&
@@ -210,7 +210,7 @@ function restyleScene(scene) {
         }
         catch (err) {
             // Silently preserve the original appearance if anything goes wrong
-            console.warn("[AVELIS] Could not restyle:", object.name, err);
+            console.warn("[ANVELIS] Could not restyle:", object.name, err);
         }
     });
 }

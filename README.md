@@ -1,21 +1,21 @@
-# AVELIS — Production-Grade Digital Reading Platform
+# ANVELIS — Production-Grade Digital Reading Platform
 
-AVELIS is a production-grade, full-stack Digital Reading Platform that combines an immersive cloud-based reading experience with comprehensive library operations—including borrowing, FIFO reservations, in-browser PDF reading, annotations, reading progress synchronization, and role-based administration—powered by React 19, Node.js, Express, Prisma ORM, and PostgreSQL.
+ANVELIS is a production-grade, full-stack Digital Reading Platform that combines an immersive cloud-based reading experience with comprehensive library operations—including borrowing, FIFO reservations, in-browser PDF reading, annotations, reading progress synchronization, and role-based administration—powered by React 19, Node.js, Express, Prisma ORM, and PostgreSQL.
 
 > **Note**
-> **Portfolio Disclaimer**: AVELIS is a portfolio project created to demonstrate production-grade software engineering practices, cloud-native architecture, scalable REST APIs, and modern digital reading workflows. While fully deployed and functional, it is intended as a technical showcase rather than a commercial product.
+> **Portfolio Disclaimer**: ANVELIS is a portfolio project created to demonstrate production-grade software engineering practices, cloud-native architecture, scalable REST APIs, and modern digital reading workflows. While fully deployed and functional, it is intended as a technical showcase rather than a commercial product.
 
 ---
 
 [![Version](https://img.shields.io/badge/Version-v1.0.0-gold.svg)](#-project-status)
 [![License](https://img.shields.io/badge/License-ISC-blue.svg)](#-license)
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg?style=flat&logo=react&logoColor=black)](#-technology-stack)
-[![Node.js](https://img.shields.io/badge/Node.js-20.x-339933.svg?style=flat&logo=nodedotjs&logoColor=white)](#-technology-stack)
+[![Node.js](https://img.shields.io/badge/Node.js-22.x-339933.svg?style=flat&logo=nodedotjs&logoColor=white)](#-technology-stack)
 [![Express.js](https://img.shields.io/badge/Express-4.x-000000.svg?style=flat&logo=express&logoColor=white)](#-technology-stack)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%2B-4169E1.svg?style=flat&logo=postgresql&logoColor=white)](#-technology-stack)
 [![Prisma](https://img.shields.io/badge/Prisma-6.x-2D3748.svg?style=flat&logo=prisma&logoColor=white)](#-technology-stack)
 [![Supabase](https://img.shields.io/badge/Supabase-Database%20%26%20Storage-3ECF8E.svg?style=flat&logo=supabase&logoColor=white)](#-technology-stack)
-[![Docker](https://img.shields.io/badge/Docker-Supported-2496ED.svg?style=flat&logo=docker&logoColor=white)](#️-technology-stack)
+[![Docker](https://img.shields.io/badge/Docker-Supported-2496ED.svg?style=flat&logo=docker&logoColor=white)](#-technology-stack)
 [![Frontend Deployment](https://img.shields.io/badge/Vercel-Deployed-000000.svg?style=flat&logo=vercel&logoColor=white)](https://anvelis-alpha.vercel.app)
 [![Backend Deployment](https://img.shields.io/badge/Render-Deployed-46E3B7.svg?style=flat&logo=render&logoColor=white)](https://avelis-api.onrender.com)
 
@@ -25,28 +25,28 @@ AVELIS is a production-grade, full-stack Digital Reading Platform that combines 
 
 - [🌐 Live Demo](#-live-demo)
 - [📌 Project Status](#-project-status)
-- [🖼️ Screenshots](#️-screenshots)
+- [🖼️ Screenshots](#-screenshots)
 - [📖 Project Overview](#-project-overview)
 - [✨ Core Highlights](#-core-highlights)
 - [🔑 Key Features](#-key-features)
-- [🛠️ Technology Stack](#️-technology-stack)
-- [🏗️ Architecture Overview](#️-architecture-overview)
+- [🛠️ Technology Stack](#-technology-stack)
+- [🏗️ Architecture Overview](#-architecture-overview)
 - [📁 Folder Structure](#-folder-structure)
 - [🚀 Quick Start](#-quick-start)
 - [📥 Installation & Setup](#-installation--setup)
 - [🔐 Environment Variables](#-environment-variables)
 - [💻 Running Locally](#-running-locally)
-- [☁️ Production Deployment](#️-production-deployment)
+- [☁️ Production Deployment](#-production-deployment)
 - [🔌 API Overview](#-api-overview)
-- [🗄️ Database Overview](#️-database-overview)
-- [🛡️ Security](#️-security)
+- [🗄️ Database Overview](#-database-overview)
+- [🛡️ Security](#-security)
 - [⚡ Performance](#-performance)
 - [📚 Documentation Directory](#-documentation-directory)
 - [🔮 Potential Future Enhancements](#-potential-future-enhancements)
 - [🤝 Contributing](#-contributing)
 - [📄 License](#-license)
 - [🙏 Acknowledgements](#-acknowledgements)
-- [⚠️ Disclaimer](#️-disclaimer)
+- [⚠️ Disclaimer](#-disclaimer)
 - [📬 Contact](#-contact)
 
 ---
@@ -78,23 +78,16 @@ The application is deployed across cloud infrastructure:
 
 ## 🖼️ Screenshots
 
-> Relative visual placeholders for core application interfaces.
-
-| Landing & 3D Hero Showcase | Catalog & Search Interface |
-| :---: | :---: |
-| ![Landing Page Hero](docs/images/screenshots/landing-hero.gif) | ![Catalog Search](docs/images/screenshots/catalog-search.png) |
-
-| In-Browser PDF Reader & Annotations | Admin Management Dashboard |
-| :---: | :---: |
-| ![Reader Dashboard](docs/images/screenshots/reader-dashboard.png) | ![Admin Panel](docs/images/screenshots/admin-panel.png) |
+> **Note**
+> Application screenshots are not yet available in `docs/images/screenshots/` and will be added in a future update.
 
 ---
 
 ## 📖 Project Overview
 
-**AVELIS** bridges modern digital reading with production-grade library operations—delivering a unified platform where readers can search the digital collection, read publications directly in the browser, manage active borrowing loans, and queue reservations when inventory is checked out.
+**ANVELIS** bridges modern digital reading with production-grade library operations—delivering a unified platform where readers can search the digital collection, read publications directly in the browser, manage active borrowing loans, and queue reservations when inventory is checked out.
 
-Traditional library software often relies on monolithic codebases and basic database queries. AVELIS demonstrates a clean, decoupled architecture:
+Traditional library software often relies on monolithic codebases and basic database queries. ANVELIS demonstrates a clean, decoupled architecture:
 1. **Frontend**: A responsive React 19 Single Page Application built with Vite and Tailwind CSS, prioritizing dynamic layout transitions, optimistic UI synchronization, and accessible reading controls.
 2. **Backend**: A production-grade REST API written in Node.js and Express, following strict Controller-Service-Repository separation with Prisma ORM transactional guarantees for inventory management.
 
@@ -173,12 +166,12 @@ Traditional library software often relies on monolithic codebases and basic data
 ### Backend
 | Technology | Version | Purpose |
 | :--- | :--- | :--- |
-| **Node.js** | `v20.x` | Server runtime environment |
+| **Node.js** | `v22.x` (`^20.19.0 \|\| >=22.12.0` for Vite 8) | Server runtime environment (`node:22-alpine` in `server/Dockerfile`) |
 | **Express.js** | `v4.x` | RESTful API routing and web application framework |
 | **Prisma ORM** | `v6.x` | Type-safe database client and migration manager |
 | **PostgreSQL** | `v16+` | Relational database management system |
 | **JWT (jsonwebtoken)** | `v9.x` | Secure, stateful JSON Web Token authorization |
-| **Helmet & Express Rate Limit** | `v7.x` | Security header enforcement and rate limiting |
+| **Helmet & Express Rate Limit** | `v8.x` | Security header enforcement and rate limiting |
 
 ### Infrastructure & Cloud Services
 | Service | Provider | Function |
@@ -199,7 +192,7 @@ Traditional library software often relies on monolithic codebases and basic data
 
 ## 🏗️ Architecture Overview
 
-AVELIS is deployed across a cloud-native stack with strict operational boundaries between presentation components, HTTP request controllers, domain business logic services, and database persistence layers.
+ANVELIS is deployed across a cloud-native stack with strict operational boundaries between presentation components, HTTP request controllers, domain business logic services, and database persistence layers.
 
 ```mermaid
 flowchart TD
@@ -248,12 +241,14 @@ For complete technical specifications, review [docs/ARCHITECTURE.md](docs/ARCHIT
 ## 📁 Folder Structure
 
 ```text
-AVELIS Repository Root
+ANVELIS Repository Root
 ├── .env.example                # Example environment variables for Frontend
 ├── index.html                  # HTML entrypoint
 ├── package.json                # Frontend package configuration
 ├── vercel.json                 # Vercel deployment SPA rewrite configuration
 ├── vite.config.js              # Vite build setup
+├── public/                     # Static public assets, robots.txt & sitemap.xml
+├── scripts/                    # Build-time utility scripts (sitemap generator)
 │
 ├── docs/                       # Comprehensive Technical Documentation
 │   ├── API.md                  # Complete REST API specifications
@@ -268,6 +263,9 @@ AVELIS Repository Root
 │   └── images/                 # Architecture & ER diagrams
 │
 ├── server/                     # Express Backend Web Service
+│   ├── Dockerfile              # Production container image definition
+│   ├── docker-compose.yml      # Local multi-service container orchestration
+│   ├── .env.example            # Example environment variables for Backend
 │   ├── package.json            # Server dependencies & scripts
 │   ├── nodemon.json            # Local development hot-reload config
 │   ├── prisma/
@@ -309,8 +307,8 @@ Get a local copy running on your machine in under two minutes:
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/Aaditgupta1234/AVELIS.git
-cd AVELIS
+git clone https://github.com/Aaditgupta1234/ANVELIS.git
+cd ANVELIS
 
 # 2. Install Frontend dependencies
 npm install
@@ -327,7 +325,7 @@ npm install
 ## 📥 Installation & Setup
 
 ### Prerequisites
-* **Node.js**: `v18.x` or `v20.x` (LTS recommended)
+* **Node.js**: `v20.19+` or `v22.12+` (`v22.x` LTS recommended; `vite@^8.1.0` requires `^20.19.0 || >=22.12.0` and `server/Dockerfile` uses `node:22-alpine`)
 * **npm**: `v9.x` or later
 * **PostgreSQL**: `v15+` local database instance OR a free **Supabase** cloud PostgreSQL account.
 
@@ -358,27 +356,35 @@ VITE_APP_URL=http://localhost:5173
 ```
 
 ### Backend Configuration (`server/.env`)
-Create a `.env` file inside the `server/` directory:
+Create a `.env` file inside the `server/` directory by copying `server/.env.example`:
 
 ```env
 # Environment & Server Port
 NODE_ENV=development
 PORT=5000
 
+# CORS & Client Security
+CORS_ORIGIN=http://localhost:5173
+CLIENT_URL=http://localhost:5173
+CORS_MAX_AGE=86400
+
 # PostgreSQL Database Connection String (Supabase or Local)
 DATABASE_URL="postgresql://postgres:yourpassword@db.your-supabase-ref.supabase.co:5432/postgres?schema=public"
-DIRECT_URL="postgresql://postgres:yourpassword@db.your-supabase-ref.supabase.co:5432/postgres?schema=public"
+DIRECT_URL="postgresql://postgres:yourpassword@db.your-supabase-ref.supabase.co:5432/postgres"
 
 # Security & JWT Tokens
 JWT_SECRET=your_super_secret_jwt_key_min_32_characters
 JWT_EXPIRES_IN=7d
 
-# CORS Allowed Origin
-CORS_ORIGIN=http://localhost:5173
-
 # Supabase Storage Integration
 SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+SUPABASE_SECRET_KEY=your_supabase_secret_key
+SUPABASE_BOOK_COVERS_BUCKET=book-covers
+SUPABASE_BOOK_PDFS_BUCKET=book-pdfs
+
+# Google OAuth Credentials
+GOOGLE_CLIENT_ID=your_google_client_id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your_google_client_secret
 ```
 
 ---
@@ -459,33 +465,81 @@ For the complete API contract, request payload schemas, and example JSON respons
 
 ## 🗄️ Database Overview
 
-AVELIS uses **PostgreSQL** configured with strict foreign key constraints, indexes, and cascading behavior managed via **Prisma ORM**.
+ANVELIS uses **PostgreSQL** configured with strict foreign key constraints, indexes, and cascading behavior managed via **Prisma ORM** (`server/prisma/schema.prisma`).
 
-```text
-+-------------------+       +-------------------+       +-------------------+
-|       User        |       |       Book        |       |     Category      |
-+-------------------+       +-------------------+       +-------------------+
-| id (PK)           |       | id (PK)           |       | id (PK)           |
-| email (Unique)    |       | title             |       | name (Unique)     |
-| passwordHash      |       | authorId (FK) ----+-----> | slug              |
-| role (MEMBER/ADMIN|       | categoryId (FK) --+--+    +-------------------+
-+---------+---------+       | totalCopies       |  |
-          |                 | availableCopies   |  |
-          |                 +---------+---------+  |
-          |                           |            |
-          v                           v            |
-+-------------------+       +-------------------+  |
-|       Loan        |       |    Reservation    |  |
-+-------------------+       +-------------------+  |
-| id (PK)           |       | id (PK)           |  |
-| userId (FK)       |       | userId (FK)       |  |
-| bookId (FK)       |       | bookId (FK)       |  |
-| status (ACTIVE...) |       | queuePosition     |  |
-+-------------------+       +-------------------+  |
-                                                   |
-                                                   v
-                                            (Category Ref)
+```mermaid
+erDiagram
+    User {
+        String id PK
+        String username UK
+        String email UK
+        String passwordHash
+        UserRole role
+    }
+    Book {
+        String id PK
+        String title
+        String isbn UK
+        Decimal sellingPrice
+        Int stockQuantity
+        Boolean isBorrowable
+        Boolean isForSale
+    }
+    Author {
+        String id PK
+        String fullName
+    }
+    BookAuthor {
+        String id PK
+        String bookId FK
+        String authorId FK
+    }
+    Category {
+        String id PK
+        String name UK
+    }
+    BookCategory {
+        String id PK
+        String bookId FK
+        String categoryId FK
+    }
+    BookCopy {
+        String id PK
+        String bookId FK
+        String barcode UK
+        CopyCondition condition
+        CopyStatus status
+        String orderItemId FK
+    }
+    Loan {
+        String id PK
+        String userId FK
+        String copyId FK
+        LoanStatus status
+        DateTime issueDate
+        DateTime dueDate
+    }
+    Reservation {
+        String id PK
+        String userId FK
+        String bookId FK
+        String copyId FK
+        ReservationStatus status
+    }
+
+    Book ||--o{ BookAuthor : "has"
+    Author ||--o{ BookAuthor : "writes"
+    Book ||--o{ BookCategory : "belongs to"
+    Category ||--o{ BookCategory : "contains"
+    Book ||--o{ BookCopy : "has physical copies"
+    User ||--o{ Loan : "borrows"
+    BookCopy ||--o{ Loan : "lent via"
+    User ||--o{ Reservation : "places"
+    Book ||--o{ Reservation : "reserved for"
+    BookCopy |o--o{ Reservation : "assigned to"
 ```
+
+Additional schema models defined in `server/prisma/schema.prisma`: `Order` (`userId` → `User`), `OrderItem` (`orderId` → `Order`, `bookId` → `Book`, optionally referenced by `BookCopy.orderItemId`), `Review` (`userId` → `User`, `bookId` → `Book`), and `InventoryAudit` (`bookId` → `Book`, optional `userId` → `User`).
 
 For the complete database architecture, index definitions, and ER diagrams, view [docs/DATABASE.md](docs/DATABASE.md) and see [docs/images/er-diagram.png](docs/images/er-diagram.png).
 
@@ -493,9 +547,9 @@ For the complete database architecture, index definitions, and ER diagrams, view
 
 ## 🛡️ Security
 
-AVELIS adopts defense-in-depth security standards across every application layer:
+ANVELIS adopts defense-in-depth security standards across every application layer:
 
-* **Authentication Safeguards**: Passwords hashed using standard `bcryptjs` salt rounds; session tokens issued as signed JSON Web Tokens (JWT).
+* **Authentication Safeguards**: Passwords hashed using standard `bcrypt` salt rounds; session tokens issued as signed JSON Web Tokens (JWT).
 * **HTTP Security Headers**: Express apps configured with Helmet to enforce `Content-Security-Policy`, `X-Frame-Options`, and `Strict-Transport-Security`.
 * **Rate Limiting & Slowdown**: Endpoint rate limiters protect authentication endpoints from brute-force attempts.
 * **Payload Validation**: Strict validation middleware sanitizes input data before reaching service layers.
@@ -548,14 +602,14 @@ Contributions, feedback, and issue reports are welcome. Please read [docs/CONTRI
 1. Fork the Repository
 2. Create a Feature Branch (`git checkout -b feature/amazing-feature`)
 3. Commit your Changes (`git commit -m 'feat: add amazing feature'`)
-4. Push to the Branch (`git checkout -b feature/amazing-feature`)
+4. Push to the Branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
 ---
 
 ## 📄 License
 
-This project is open-source software licensed under the [ISC License](LICENSE).
+This project is open-source software licensed under the **ISC License**.
 
 ```text
 ISC License
@@ -579,14 +633,14 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ## 🙏 Acknowledgements
 
-AVELIS was built as a technical showcase of modern full-stack engineering using React, Express, Prisma ORM, PostgreSQL, Supabase, and the open-source ecosystem that makes production-grade web development possible.
+ANVELIS was built as a technical showcase of modern full-stack engineering using React, Express, Prisma ORM, PostgreSQL, Supabase, and the open-source ecosystem that makes production-grade web development possible.
 
 ---
 
 ## ⚠️ Disclaimer
 
 > **Note**
-> AVELIS is a portfolio and educational project developed to demonstrate production-grade cloud architecture, scalable backend design, and modern digital reading workflows. Although fully functional and publicly deployed, it is intended as a technical showcase rather than a commercial software offering.
+> ANVELIS is a portfolio and educational project developed to demonstrate production-grade cloud architecture, scalable backend design, and modern digital reading workflows. Although fully functional and publicly deployed, it is intended as a technical showcase rather than a commercial software offering.
 
 ---
 
@@ -594,10 +648,10 @@ AVELIS was built as a technical showcase of modern full-stack engineering using 
 
 * **Developer:** Aadit Gupta
 * **GitHub Profile:** [@Aaditgupta1234](https://github.com/Aaditgupta1234)
-* **Project Repository:** [https://github.com/Aaditgupta1234/AVELIS](https://github.com/Aaditgupta1234/AVELIS)
+* **Project Repository:** [https://github.com/Aaditgupta1234/ANVELIS](https://github.com/Aaditgupta1234/ANVELIS)
 
 ---
 
 ⭐ *If you found this project interesting, consider exploring the documentation or trying the live demo.*
 
-**Thank you for taking the time to explore AVELIS.**
+**Thank you for taking the time to explore ANVELIS.**

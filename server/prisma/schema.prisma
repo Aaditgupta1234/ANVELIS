@@ -176,6 +176,7 @@ model Book {
   authors         BookAuthor[]
   categories      BookCategory[]
   copies          BookCopy[]
+  loans           Loan[]
   orderItems      OrderItem[]
   reviews         Review[]
   reservations    Reservation[]
@@ -231,7 +232,8 @@ model BookCopy {
 model Loan {
   id         String     @id @default(uuid())
   userId     String
-  copyId     String
+  bookId     String
+  copyId     String?
   issueDate  DateTime
   dueDate    DateTime
   returnDate DateTime?
@@ -241,10 +243,13 @@ model Loan {
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
   user       User       @relation(fields: [userId], references: [id], onDelete: Restrict)
-  bookCopy   BookCopy   @relation(fields: [copyId], references: [id], onDelete: Restrict)
+  book       Book       @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  bookCopy   BookCopy?  @relation(fields: [copyId], references: [id], onDelete: Restrict)
 
   @@index([userId])
+  @@index([bookId])
   @@index([copyId])
+  @@index([userId, bookId])
 }
 
 model Order {

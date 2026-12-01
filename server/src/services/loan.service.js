@@ -10,7 +10,7 @@
 import { prisma } from '../lib/prisma.js';
 
 import { ApiError, buildPaginationMetadata, canAccessResource, isOwner } from '../utils/index.js';
-import { UserRole, CopyStatus, LoanStatus, ReservationStatus } from '@prisma/client';
+import { UserRole, LoanStatus, ReservationStatus } from '@prisma/client';
 import { LOAN_SELECT } from '../shared/selects/loan.select.js';
 import { getUserOrThrow } from '../helpers/resource.helper.js';
 
@@ -22,87 +22,235 @@ const DEFAULT_BORROW_DAYS = config.loanDurationDays;
 /** Module-level constant: hoisted to avoid per-call primitive allocation in checkBorrowEligibility. */
 const MAX_ACTIVE_LOANS = 5;
 
-/**
- * Service to borrow a book copy.
- *
- * @param {Object} borrowData - Input data containing userId and copyId
- * @returns {Promise<Object>} The created loan record
- * @throws {ApiError} 404 if user or copy not found
- * @throws {ApiError} 400 if user role not MEMBER or book soft deleted
- * @throws {ApiError} 409 if book copy is not AVAILABLE
- */
-export const borrowBook = async ({ userId, copyId }) => {
-  // 1. Verify user exists and role is MEMBER
-  const user = await getUserOrThrow(userId, prisma, { id: true, role: true });
-  if (user.role !== UserRole.MEMBER) {
-    throw new ApiError(400, 'Only members can borrow books.');
-  }
+/** Maximum lifetime borrows (including RETURNED loans) of a given book title per member. */
+const MAX_LIFETIME_BOOK_BORROWS = 3;
 
-  // 2. Verify copy exists, and retrieve parent book
-  const copy = await prisma.bookCopy.findUnique({
-    where: { id: copyId },
-    include: {
-      book: {
-        select: {
-          id: true,
-          isDeleted: true
-        }
+/**
+ * Ensure returned loan payloads retain `loan.bookCopy.book` compatibility for existing frontend mappers
+ * even when `copyId` is null (catalogue borrowing with zero physical copies).
+ *
+ * @param {Object|null} loan - Raw Prisma loan record
+ * @returns {Object|null} Normalized loan record
+ */
+const normalizeLoanResponse = (loan) => {
+  if (!loan) return loan;
+  if (!loan.bookCopy && loan.book) {
+    return {
+      ...loan,
+      bookCopy: {
+        id: loan.copyId || null,
+        bookId: loan.bookId,
+        book: loan.book
+      }
+    };
+  }
+  return loan;
+};
+
+const normalizeLoansResponse = (loans) => (Array.isArray(loans) ? loans.map(normalizeLoanResponse) : []);
+
+/**
+ * Acquire a PostgreSQL row-level lock on the member's User row inside an active transaction.
+ * Serializes concurrent borrow attempts for the same user under READ COMMITTED isolation
+ * so active-loan and lifetime per-title limits cannot be bypassed.
+ *
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx - Active Prisma transaction client
+ * @param {string} userId - Member UUID
+ */
+const lockUserForBorrow = async (tx, userId) => {
+  await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+};
+
+/**
+ * Compute loan issue and due dates using the configured borrowing window.
+ *
+ * @returns {{ issueDate: Date, dueDate: Date }}
+ */
+const buildLoanDates = () => {
+  const issueDate = new Date();
+  const dueDate = new Date(issueDate);
+  dueDate.setDate(issueDate.getDate() + DEFAULT_BORROW_DAYS);
+  return { issueDate, dueDate };
+};
+
+/**
+ * Enforce the maximum active loans limit inside the active transaction.
+ *
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx - Active Prisma transaction client
+ * @param {string} userId - Member UUID
+ * @throws {ApiError} 403 if the user already has MAX_ACTIVE_LOANS active loans
+ */
+const assertActiveLoanLimit = async (tx, userId) => {
+  const activeLoansCount = await tx.loan.count({
+    where: {
+      userId,
+      status: {
+        in: [LoanStatus.BORROWED, LoanStatus.OVERDUE]
       }
     }
   });
-  if (!copy) {
-    throw new ApiError(404, 'Book copy not found.');
-  }
 
-  // 3. Verify parent book exists and is not soft deleted
-  const book = copy.book;
-  if (!book || book.isDeleted) {
-    throw new ApiError(400, 'Book is soft deleted and cannot be borrowed.');
+  if (activeLoansCount >= MAX_ACTIVE_LOANS) {
+    throw new ApiError(403, `Borrowing limit reached. Maximum allowed active loans is ${MAX_ACTIVE_LOANS}.`);
   }
+};
 
-  // 4. Verify copy is AVAILABLE
-  if (copy.status !== CopyStatus.AVAILABLE) {
-    throw new ApiError(409, 'Book copy is unavailable.');
-  }
-
-  // 4.5 Verify member has not ALREADY borrowed this book
-  const existingActiveLoan = await prisma.loan.findFirst({
+/**
+ * Ensure a member does not hold two simultaneous active loans for the same book title.
+ *
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx - Active Prisma transaction client
+ * @param {string} userId - Member UUID
+ * @param {string} bookId - Catalogue Book UUID
+ * @throws {ApiError} 409 if the member already has an active loan for this book
+ */
+const assertNoDuplicateActiveBookLoan = async (tx, userId, bookId) => {
+  const existingActiveLoan = await tx.loan.findFirst({
     where: {
       userId,
-      status: { in: [LoanStatus.BORROWED, LoanStatus.OVERDUE] },
-      bookCopy: {
-        bookId: book.id
+      bookId,
+      status: {
+        in: [LoanStatus.BORROWED, LoanStatus.OVERDUE]
       }
-    }
+    },
+    select: { id: true }
   });
 
   if (existingActiveLoan) {
-    throw new ApiError(400, 'You have already borrowed this book. A member can only borrow the same volume once.');
+    throw new ApiError(409, 'You already have an active loan for this book.');
+  }
+};
+
+/**
+ * Enforce the lifetime per-title borrowing limit (max 3 across all statuses including RETURNED).
+ *
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx - Active Prisma transaction client
+ * @param {string} userId - Member UUID
+ * @param {string} bookId - Catalogue Book UUID
+ * @throws {ApiError} 403 if the member has already borrowed this title MAX_LIFETIME_BOOK_BORROWS times
+ */
+const assertBookLifetimeBorrowLimit = async (tx, userId, bookId) => {
+  const lifetimeBorrowCount = await tx.loan.count({
+    where: {
+      userId,
+      bookId
+    }
+  });
+
+  if (lifetimeBorrowCount >= MAX_LIFETIME_BOOK_BORROWS) {
+    throw new ApiError(
+      403,
+      `Borrowing limit reached for this title. A member can borrow the same book at most ${MAX_LIFETIME_BOOK_BORROWS} times.`
+    );
+  }
+};
+
+/**
+ * Resolve a borrowable catalogue book from either `bookId` or a legacy `bookCopyId`/`copyId`.
+ * Completely ignores physical BookCopy status and Book.stockQuantity, and never creates BookCopy records.
+ *
+ * @param {import('@prisma/client').Prisma.TransactionClient} tx - Active Prisma transaction client
+ * @param {Object} params
+ * @param {string} [params.bookId] - Direct catalogue Book UUID
+ * @param {string} [params.copyId] - Legacy BookCopy UUID used by existing clients
+ * @param {number} [params.deletedStatus=404] - Status code when book is soft-deleted
+ * @param {string} [params.deletedMessage='Book not found.'] - Error message when book is soft-deleted
+ * @returns {Promise<{ bookId: string, copyId: string|null }>}
+ */
+const resolveBorrowableBook = async (
+  tx,
+  { bookId, copyId, deletedStatus = 404, deletedMessage = 'Book not found.' }
+) => {
+  let targetBookId = bookId || null;
+  let resolvedCopyId = null;
+
+  if (copyId) {
+    const copy = await tx.bookCopy.findUnique({
+      where: { id: copyId },
+      select: { id: true, bookId: true }
+    });
+    if (!copy) {
+      throw new ApiError(404, 'Book copy not found.');
+    }
+    if (targetBookId && copy.bookId !== targetBookId) {
+      throw new ApiError(400, 'Book copy does not belong to the specified book.');
+    }
+    resolvedCopyId = copy.id;
+    targetBookId = targetBookId || copy.bookId;
   }
 
-  // Calculate dates using the project's configured default loan period
-  const issueDate = new Date();
-  const dueDate = new Date();
-  dueDate.setDate(issueDate.getDate() + DEFAULT_BORROW_DAYS);
+  const book = await tx.book.findUnique({
+    where: { id: targetBookId },
+    select: {
+      id: true,
+      isDeleted: true,
+      isBorrowable: true
+    }
+  });
+
+  if (!book) {
+    throw new ApiError(404, 'Book not found.');
+  }
+  if (book.isDeleted) {
+    throw new ApiError(deletedStatus, deletedMessage);
+  }
+  if (!book.isBorrowable) {
+    throw new ApiError(400, 'Book is not borrowable.');
+  }
+
+  return { bookId: book.id, copyId: resolvedCopyId };
+};
+
+/**
+ * Service to borrow a catalogue book (admin-issued).
+ * Decoupled from physical BookCopy status and Book.stockQuantity.
+ *
+ * @param {Object} borrowData - Input data containing userId and copyId or bookId
+ * @returns {Promise<Object>} The created loan record
+ * @throws {ApiError} 404 if user, copy, or book not found
+ * @throws {ApiError} 403 if user is inactive or reached active/lifetime borrowing limits
+ * @throws {ApiError} 400 if user role not MEMBER or book soft deleted/non-borrowable
+ */
+export const borrowBook = async ({ userId, copyId, bookId }) => {
+  if (!userId) {
+    throw new ApiError(400, 'userId is required.');
+  }
+  if (!copyId && !bookId) {
+    throw new ApiError(400, 'copyId or bookId is required.');
+  }
 
   return await prisma.$transaction(async (tx) => {
-    // 5. Update BookCopy status to BORROWED only if it is AVAILABLE (OCC check)
-    const updateResult = await tx.bookCopy.updateMany({
-      where: { id: copyId, status: CopyStatus.AVAILABLE },
-      data: {
-        status: CopyStatus.BORROWED
-      }
+    // 1. Lock user row to serialize concurrent borrow requests for this member
+    await lockUserForBorrow(tx, userId);
+
+    // 2. Verify user exists, is an active MEMBER, and has fewer than MAX_ACTIVE_LOANS active loans
+    const user = await getUserOrThrow(userId, tx, { id: true, role: true, isActive: true });
+    if (user.role !== UserRole.MEMBER) {
+      throw new ApiError(400, 'Only members can borrow books.');
+    }
+    if (!user.isActive) {
+      throw new ApiError(403, 'Member account is inactive.');
+    }
+    await assertActiveLoanLimit(tx, userId);
+
+    // 3. Resolve catalogue book without checking physical stock or BookCopy availability
+    const resolved = await resolveBorrowableBook(tx, {
+      bookId,
+      copyId,
+      deletedStatus: 400,
+      deletedMessage: 'Book is soft deleted and cannot be borrowed.'
     });
 
-    if (updateResult.count === 0) {
-      throw new ApiError(409, 'Book copy is unavailable.');
-    }
+    // 4. Prevent duplicate simultaneous active loans & enforce lifetime max 3 borrows per (user, book)
+    await assertNoDuplicateActiveBookLoan(tx, userId, resolved.bookId);
+    await assertBookLifetimeBorrowLimit(tx, userId, resolved.bookId);
 
-    // 6. Create Loan
+    // 5. Create Loan (never modifies BookCopy or Book.stockQuantity)
+    const { issueDate, dueDate } = buildLoanDates();
     const loan = await tx.loan.create({
       data: {
         userId,
-        copyId,
+        bookId: resolved.bookId,
+        copyId: resolved.copyId,
         issueDate,
         dueDate,
         status: LoanStatus.BORROWED
@@ -110,7 +258,7 @@ export const borrowBook = async ({ userId, copyId }) => {
       select: LOAN_SELECT
     });
 
-    return loan;
+    return normalizeLoanResponse(loan);
   }, { maxWait: 5000, timeout: 10000 });
 };
 
@@ -136,18 +284,11 @@ export const returnBook = async ({ loanId }) => {
     throw new ApiError(400, 'Loan already returned.');
   }
 
-  // 3. Verify associated BookCopy exists
-  const copy = await prisma.bookCopy.findUnique({
-    where: { id: loan.copyId }
-  });
-  if (!copy) {
-    throw new ApiError(404, 'Copy not found.');
-  }
-
   const returnDate = new Date();
 
   return await prisma.$transaction(async (tx) => {
-    // 4. Update Loan status to RETURNED only if it is not already RETURNED (OCC check)
+    // 3. Update Loan status to RETURNED only if it is not already RETURNED (OCC check)
+    // Historical Loan record is preserved for lifetime borrow counting; physical BookCopy/stock is untouched.
     const updateResult = await tx.loan.updateMany({
       where: {
         id: loanId,
@@ -163,21 +304,13 @@ export const returnBook = async ({ loanId }) => {
       throw new ApiError(400, 'Loan already returned.');
     }
 
-    // 5. Update BookCopy status back to AVAILABLE
-    await tx.bookCopy.update({
-      where: { id: loan.copyId },
-      data: {
-        status: CopyStatus.AVAILABLE
-      }
-    });
-
-    // 6. Fetch the updated loan using LOAN_SELECT
+    // 4. Fetch the updated loan using LOAN_SELECT
     const updatedLoan = await tx.loan.findUnique({
       where: { id: loanId },
       select: LOAN_SELECT
     });
 
-    return updatedLoan;
+    return normalizeLoanResponse(updatedLoan);
   }, { maxWait: 5000, timeout: 10000 });
 };
 
@@ -204,7 +337,7 @@ export const getLoanById = async ({ loanId, currentUser }) => {
     throw new ApiError(403, 'You do not have permission to perform this action.');
   }
 
-  return loan;
+  return normalizeLoanResponse(loan);
 };
 
 /**
@@ -213,12 +346,10 @@ export const getLoanById = async ({ loanId, currentUser }) => {
  * @param {Object} query - Validated query parameters
  * @returns {Promise<Object>} Object containing the list of loans and pagination metadata
  */
-export const getLoans = async ({ page, limit, sortBy, sortOrder, status, userId, copyId }) => {
+export const getLoans = async ({ page, limit, sortBy, sortOrder, status, userId, copyId, bookId }) => {
   const where = {
-    bookCopy: {
-      book: {
-        isDeleted: false
-      }
+    book: {
+      isDeleted: false
     }
   };
 
@@ -230,6 +361,9 @@ export const getLoans = async ({ page, limit, sortBy, sortOrder, status, userId,
   }
   if (copyId) {
     where.copyId = copyId;
+  }
+  if (bookId) {
+    where.bookId = bookId;
   }
 
   const skip = (page - 1) * limit;
@@ -248,7 +382,7 @@ export const getLoans = async ({ page, limit, sortBy, sortOrder, status, userId,
   ]);
 
   return {
-    loans,
+    loans: normalizeLoansResponse(loans),
     pagination: buildPaginationMetadata(total, page, limit, 'legacy')
   };
 };
@@ -339,10 +473,8 @@ const fetchActiveLoans = async ({ currentUser }) => {
         status: {
           in: [LoanStatus.BORROWED, LoanStatus.OVERDUE]
         },
-        bookCopy: {
-          book: {
-            isDeleted: false
-          }
+        book: {
+          isDeleted: false
         }
       },
       select: LOAN_SELECT,
@@ -357,7 +489,7 @@ const fetchActiveLoans = async ({ currentUser }) => {
       loanCount: loans.length
     });
 
-    return loans;
+    return normalizeLoansResponse(loans);
   } catch (error) {
     logger.error(
       'Unexpected error during active loans retrieval',
@@ -455,10 +587,8 @@ export const getLoanHistory = async ({ currentUser, page, limit, status, sort })
 const retrieveLoanHistory = async ({ userId, skip, take, status, sort }) => {
   const where = {
     userId,
-    bookCopy: {
-      book: {
-        isDeleted: false
-      }
+    book: {
+      isDeleted: false
     }
   };
   if (status !== undefined && status !== null) {
@@ -481,7 +611,7 @@ const retrieveLoanHistory = async ({ userId, skip, take, status, sort }) => {
   const page = Math.floor(skip / take) + 1;
 
   return {
-    loans,
+    loans: normalizeLoansResponse(loans),
     pagination: buildPaginationMetadata(total, page, take, 'history')
   };
 };
@@ -495,14 +625,14 @@ const retrieveLoanHistory = async ({ userId, skip, take, status, sort }) => {
  */
 export const renewLoan = async ({ loanId, currentUser }) => {
   try {
-    const renewalContext = await getRenewalContext({
-      loanId,
-      currentUser
-    });
+    const renewedLoan = await prisma.$transaction(async (tx) => {
+      // Lock the loan row to serialize concurrent renewal requests for the same loan
+      await tx.$queryRaw`SELECT id FROM "Loan" WHERE id = ${loanId} FOR UPDATE`;
 
-    await validateRenewalEligibility(renewalContext);
-
-    const renewedLoan = await executeLoanRenewal(renewalContext);
+      const renewalContext = await getRenewalContext({ loanId, currentUser }, tx);
+      await validateRenewalEligibility(renewalContext);
+      return executeLoanRenewal(renewalContext, tx);
+    }, { maxWait: 5000, timeout: 10000 });
 
     logger.info('[LOAN] Loan renewed successfully', {
       action: 'renew_loan',
@@ -540,8 +670,8 @@ export const renewLoan = async ({ loanId, currentUser }) => {
   }
 };
 
-const getRenewalContext = async ({ loanId, currentUser }) => {
-  const loan = await prisma.loan.findUnique({
+const getRenewalContext = async ({ loanId, currentUser }, tx = prisma) => {
+  const loan = await tx.loan.findUnique({
     where: { id: loanId },
     select: LOAN_SELECT
   });
@@ -550,14 +680,16 @@ const getRenewalContext = async ({ loanId, currentUser }) => {
     throw new ApiError(404, 'Loan not found.');
   }
 
-  const book = await prisma.book.findUnique({
-    where: { id: loan.bookCopy.bookId },
+  const targetBookId = loan.bookId || loan.bookCopy?.bookId;
+
+  const book = await tx.book.findUnique({
+    where: { id: targetBookId },
     select: { isDeleted: true }
   });
 
-  const activeReservations = await prisma.reservation.findMany({
+  const activeReservations = await tx.reservation.findMany({
     where: {
-      bookId: loan.bookCopy.bookId,
+      bookId: targetBookId,
       status: {
         in: [ReservationStatus.PENDING, ReservationStatus.READY_FOR_PICKUP]
       },
@@ -583,7 +715,7 @@ const getRenewalContext = async ({ loanId, currentUser }) => {
  *
  * @param {Object} context - The renewal context
  * @returns {Promise<void>} Resolves if eligible, throws ApiError otherwise
- * @throws {ApiError} 501 Not implemented
+ * @throws {ApiError} If ownership, loan status, renewal limit, reservation, or soft-delete checks fail
  */
 const validateRenewalEligibility = async (context) => {
   const { loan, currentUser, book, activeReservations } = context;
@@ -614,50 +746,64 @@ const validateRenewalEligibility = async (context) => {
   }
 };
 
-const executeLoanRenewal = async (context) => {
-  const { loan } = context;
+const executeLoanRenewal = async (context, tx = prisma) => {
+  const { loan, currentUser } = context;
 
   const newDueDate = new Date(loan.dueDate);
   newDueDate.setDate(newDueDate.getDate() + DEFAULT_BORROW_DAYS);
 
-  return await prisma.loan.update({
-    where: { id: loan.id },
+  const updateResult = await tx.loan.updateMany({
+    where: {
+      id: loan.id,
+      userId: currentUser.id,
+      status: {
+        in: [LoanStatus.BORROWED, LoanStatus.OVERDUE]
+      },
+      renewCount: {
+        lt: config.renewalLimit
+      }
+    },
     data: {
       dueDate: newDueDate,
       status: LoanStatus.BORROWED,
       renewCount: {
         increment: 1
       }
-    },
+    }
+  });
+
+  if (updateResult.count === 0) {
+    throw new ApiError(409, 'Loan is no longer eligible for renewal.');
+  }
+
+  const renewed = await tx.loan.findUnique({
+    where: { id: loan.id },
     select: LOAN_SELECT
   });
+
+  return normalizeLoanResponse(renewed);
 };
 
 /**
- * Service orchestrator to borrow a book copy for a member.
+ * Service orchestrator to borrow a catalogue book for a member.
  *
- * Sequentially coordinates request validation, member eligibility checks, book copy availability
- * checks, and transaction-wrapped loan creation.
+ * Performs pre-transaction request validation and delegates eligibility checks,
+ * catalogue borrowability validation, lifetime limit checks, and loan creation
+ * to a single transactional workflow decoupled from physical BookCopy inventory.
  *
- * @param {Object} borrowData - Object containing userId and bookCopyId
+ * @param {Object} borrowData - Object containing userId and bookCopyId or bookId
  * @param {string} borrowData.userId - The UUID of the member
- * @param {string} borrowData.bookCopyId - The UUID of the physical book copy
+ * @param {string} [borrowData.bookCopyId] - Legacy BookCopy UUID used by existing clients
+ * @param {string} [borrowData.bookId] - Direct catalogue Book UUID
  * @returns {Promise<Object>} The created loan record with selected fields
- * @throws {ApiError} Thrown if request parameters are missing (Bad Request), user/copy/book is not found (Not Found), privileges are missing or limit is reached (Forbidden), or copy is already borrowed (Conflict).
  */
-export const memberBorrowBook = async ({ userId, bookCopyId }) => {
+export const memberBorrowBook = async ({ userId, bookCopyId, bookId }) => {
   try {
-    // 1. Basic defensive parameter validation
-    await validateBorrowRequest({ userId, bookCopyId });
+    // 1. Basic defensive parameter validation (pre-transaction)
+    await validateBorrowRequest({ userId, bookCopyId, bookId });
 
-    // 2. Check user eligibility for borrowing (Phase 12.2.5)
-    await checkBorrowEligibility({ userId });
-
-    // 3. Check copy availability (Phase 12.2.6)
-    const { bookCopyId: validatedCopyId } = await checkBookCopyAvailability({ userId, bookCopyId });
-
-    // 4. Create the loan transaction (Phase 12.2.7)
-    const loan = await createLoan({ userId, bookCopyId: validatedCopyId });
+    // 2. Execute locked eligibility checks, lifetime limit check, and loan creation in one transaction
+    const loan = await createLoan({ userId, bookCopyId, bookId });
 
     // Structured success logging (passing metadata as an object)
     const borrowedAt = loan.issueDate instanceof Date ? loan.issueDate.toISOString() : new Date(loan.issueDate).toISOString();
@@ -665,7 +811,8 @@ export const memberBorrowBook = async ({ userId, bookCopyId }) => {
     logger.info('[LOAN] Member borrow successful', {
       action: 'borrow_book',
       memberId: userId,
-      bookCopyId: validatedCopyId,
+      bookId: loan.bookId || bookId || null,
+      bookCopyId: loan.copyId || bookCopyId || null,
       loanId: loan.id,
       borrowedAt,
       dueDate
@@ -675,11 +822,12 @@ export const memberBorrowBook = async ({ userId, bookCopyId }) => {
   } catch (error) {
     // Structured failure logging
     const reason = error.message || 'Unknown error';
-    
+
     if (error.statusCode && error.statusCode < 500) {
       logger.warn(`[LOAN] Member borrow failed: ${reason}`, {
         action: 'borrow_book_failed',
         memberId: userId,
+        bookId,
         bookCopyId,
         reason
       });
@@ -689,6 +837,7 @@ export const memberBorrowBook = async ({ userId, bookCopyId }) => {
         {
           action: 'borrow_book_error',
           memberId: userId,
+          bookId,
           bookCopyId,
           reason
         },
@@ -705,31 +854,32 @@ export const memberBorrowBook = async ({ userId, bookCopyId }) => {
  *
  * NOTE: Private/encapsulated helper function.
  *
- * @param {Object} data - Object containing userId and bookCopyId
+ * @param {Object} data - Object containing userId and bookCopyId or bookId
  * @throws {ApiError} 400 If required parameters are missing
  */
-const validateBorrowRequest = async ({ userId, bookCopyId }) => {
+const validateBorrowRequest = async ({ userId, bookCopyId, bookId }) => {
   if (!userId) {
     throw new ApiError(400, 'userId is required.');
   }
-  if (!bookCopyId) {
+  if (!bookCopyId && !bookId) {
     throw new ApiError(400, 'bookCopyId is required.');
   }
 };
 
 /**
- * Check if the member is eligible to borrow books.
+ * Check if the member is eligible to borrow books using the provided Prisma client.
  *
  * NOTE: Private helper function.
  *
  * @param {Object} eligibilityData - Object containing userId
  * @param {string} eligibilityData.userId - The UUID of the member
+ * @param {import('@prisma/client').Prisma.TransactionClient} [tx=prisma] - Prisma transaction client
  * @returns {Promise<void>} Resolves if eligible, otherwise throws ApiError
  * @throws {ApiError} Thrown if user is not found, user is not a member, user account is inactive, or borrowing limit is reached.
  */
-const checkBorrowEligibility = async ({ userId }) => {
+const checkBorrowEligibility = async ({ userId }, tx = prisma) => {
   // 1. Fetch user status and role with a minimal select query
-  const user = await prisma.user.findUnique({
+  const user = await tx.user.findUnique({
     where: { id: userId },
     select: {
       id: true,
@@ -753,151 +903,50 @@ const checkBorrowEligibility = async ({ userId }) => {
   }
 
   // 4. Enforce active loans limit (max 5 active loans)
-  const activeLoansCount = await prisma.loan.count({
-    where: {
-      userId,
-      status: {
-        in: [LoanStatus.BORROWED, LoanStatus.OVERDUE]
-      }
-    }
-  });
-
-  if (activeLoansCount >= MAX_ACTIVE_LOANS) {
-    throw new ApiError(403, `Borrowing limit reached. Maximum allowed active loans is ${MAX_ACTIVE_LOANS}.`);
-  }
+  await assertActiveLoanLimit(tx, userId);
 };
 
 
 /**
- * Check if the target book copy is currently borrowable and available.
+ * Validate eligibility, resolve catalogue book, enforce limits, and create the loan inside one transaction.
+ * Does not depend on physical BookCopy status or Book.stockQuantity, and never mutates shop stock.
  *
  * NOTE: Private helper function.
  *
- * @param {Object} availabilityData - Object containing bookCopyId
- * @param {string} availabilityData.bookCopyId - The UUID of the requested book copy
- * @returns {Promise<Object>} Object containing the validated bookCopyId
- * @throws {ApiError} Thrown if book copy or book is not found/soft-deleted, book is not borrowable, or copy is not available.
- */
-const checkBookCopyAvailability = async ({ userId, bookCopyId }) => {
-  // 1. Fetch copy status and parent bookId
-  const copy = await prisma.bookCopy.findUnique({
-    where: { id: bookCopyId },
-    select: {
-      id: true,
-      bookId: true,
-      status: true
-    }
-  });
-
-  if (!copy) {
-    throw new ApiError(404, 'Book copy not found.');
-  }
-
-  // 2. Fetch parent book details
-  const book = await prisma.book.findUnique({
-    where: { id: copy.bookId },
-    select: {
-      id: true,
-      isDeleted: true,
-      isBorrowable: true
-    }
-  });
-
-  if (!book || book.isDeleted) {
-    throw new ApiError(404, 'Book not found.');
-  }
-
-  // 3. Verify book is borrowable
-  if (!book.isBorrowable) {
-    throw new ApiError(400, 'Book is not borrowable.');
-  }
-
-  // 4. If requested copy is already BORROWED, find or auto-provision an AVAILABLE copy
-  if (copy.status === CopyStatus.BORROWED) {
-    const available = await prisma.bookCopy.findFirst({
-      where: { bookId: copy.bookId, status: CopyStatus.AVAILABLE }
-    });
-    if (available) {
-      return { bookCopyId: available.id };
-    }
-    const created = await prisma.bookCopy.create({
-      data: {
-        bookId: copy.bookId,
-        barcode: `BC-${copy.bookId.substring(0, 8)}-${Date.now().toString().slice(-4)}`,
-        shelfLocation: 'Main Stacks',
-        status: CopyStatus.AVAILABLE,
-        condition: CopyCondition.NEW
-      }
-    });
-    return { bookCopyId: created.id };
-  }
-
-  // 5. Verify specific copy is RESERVED by another user if applicable
-  if (copy.status === CopyStatus.RESERVED && userId) {
-    const reservation = await prisma.reservation.findFirst({
-      where: {
-        copyId: copy.id,
-        userId: userId,
-        status: { in: [ReservationStatus.PENDING, ReservationStatus.READY_FOR_PICKUP] }
-      }
-    });
-    if (!reservation) {
-      throw new ApiError(409, 'Requested book copy is reserved for another member.');
-    }
-  }
-
-  return {
-    bookCopyId: copy.id
-  };
-};
-
-
-/**
- * Create the loan record and update the copy status within a database transaction.
- *
- * NOTE: Private helper function.
- *
- * @param {Object} loanData - Object containing userId and bookCopyId
+ * @param {Object} loanData - Object containing userId and bookCopyId or bookId
  * @param {string} loanData.userId - The UUID of the member
- * @param {string} loanData.bookCopyId - The UUID of the book copy
+ * @param {string} [loanData.bookCopyId] - Legacy BookCopy UUID
+ * @param {string} [loanData.bookId] - Direct Book UUID
  * @returns {Promise<Object>} The created loan record with selected fields
- * @throws {Error} If database write fails, triggering automatic rollback
+ * @throws {ApiError|Error} Triggers automatic transaction rollback on any failure
  */
-const createLoan = async ({ userId, bookCopyId }) => {
+const createLoan = async ({ userId, bookCopyId, bookId }) => {
   return await prisma.$transaction(async (tx) => {
-    const issueDate = new Date();
-    const dueDate = new Date();
-    dueDate.setDate(issueDate.getDate() + DEFAULT_BORROW_DAYS);
+    // 1. Lock the member's User row to serialize concurrent borrow requests for this user
+    await lockUserForBorrow(tx, userId);
 
-    // 1. Update the BookCopy status to BORROWED if applicable
-    await tx.bookCopy.updateMany({
-      where: {
-        id: bookCopyId,
-        status: { in: [CopyStatus.AVAILABLE, CopyStatus.RESERVED] }
-      },
-      data: {
-        status: CopyStatus.BORROWED
-      }
+    // 2. Check user eligibility and active loan count (< 5) inside the locked transaction
+    await checkBorrowEligibility({ userId }, tx);
+
+    // 3. Resolve catalogue book without checking physical stock or BookCopy availability
+    const resolved = await resolveBorrowableBook(tx, {
+      bookId,
+      copyId: bookCopyId,
+      deletedStatus: 404,
+      deletedMessage: 'Book not found.'
     });
 
-    // 2. Fulfill/complete any active reservation for this user and copy/book
-    await tx.reservation.updateMany({
-      where: {
-        userId,
-        copyId: bookCopyId,
-        status: { in: [ReservationStatus.PENDING, ReservationStatus.READY_FOR_PICKUP] }
-      },
-      data: {
-        status: ReservationStatus.COMPLETED,
-        fulfilledAt: issueDate
-      }
-    });
+    // 4. Prevent duplicate simultaneous active loans & enforce lifetime max 3 borrows per (user, book)
+    await assertNoDuplicateActiveBookLoan(tx, userId, resolved.bookId);
+    await assertBookLifetimeBorrowLimit(tx, userId, resolved.bookId);
 
-    // 3. Create Loan
+    // 5. Create Loan (never modifies BookCopy or Book.stockQuantity)
+    const { issueDate, dueDate } = buildLoanDates();
     const loan = await tx.loan.create({
       data: {
         userId,
-        copyId: bookCopyId,
+        bookId: resolved.bookId,
+        copyId: resolved.copyId,
         issueDate,
         dueDate,
         status: LoanStatus.BORROWED
@@ -905,7 +954,7 @@ const createLoan = async ({ userId, bookCopyId }) => {
       select: LOAN_SELECT
     });
 
-    return loan;
+    return normalizeLoanResponse(loan);
   }, { maxWait: 5000, timeout: 10000 });
 };
 
@@ -952,7 +1001,7 @@ const validateReturnEligibility = async ({ userId, loanId }) => {
   // 4. Positive Loan Status Validation
   if (loan.status !== LoanStatus.BORROWED && loan.status !== LoanStatus.OVERDUE) {
     if (loan.status === LoanStatus.RETURNED) {
-      throw new ApiError(400, 'Loan already returned.');
+      throw new ApiError(409, 'Loan already returned.');
     }
     throw new ApiError(400, 'Loan is not in a returnable state.');
   }
@@ -966,9 +1015,8 @@ const validateReturnEligibility = async ({ userId, loanId }) => {
  *
  * NOTE: Private helper function. Assumes authorization, ownership, and return
  * eligibility validation have already completed.
- * Updates the Loan status to RETURNED, sets the returnDate timestamp,
- * marks the associated BookCopy as AVAILABLE, and commits both
- * changes atomically within a Prisma transaction.
+ * Atomically transitions an active Loan to RETURNED and sets returnDate
+ * without modifying physical Book.stockQuantity or BookCopy.status.
  *
  * @param {Object} returnData - Object containing the validated loan
  * @param {Object} returnData.loan - The validated loan record
@@ -976,25 +1024,32 @@ const validateReturnEligibility = async ({ userId, loanId }) => {
  */
 const completeLoanReturn = async ({ loan }) => {
   return prisma.$transaction(async (tx) => {
-    // 1. Update the Loan record to RETURNED and set returnDate
-    const updatedLoan = await tx.loan.update({
-      where: { id: loan.id },
+    // 1. Conditionally update only if the loan is still active (BORROWED or OVERDUE).
+    // Prevents concurrent duplicate returns or returnDate overwrites.
+    const updateResult = await tx.loan.updateMany({
+      where: {
+        id: loan.id,
+        userId: loan.userId,
+        status: {
+          in: [LoanStatus.BORROWED, LoanStatus.OVERDUE]
+        }
+      },
       data: {
         status: LoanStatus.RETURNED,
         returnDate: new Date()
-      },
-      select: LOAN_SELECT
-    });
-
-    // 2. Update the associated BookCopy to AVAILABLE
-    await tx.bookCopy.update({
-      where: { id: loan.copyId },
-      data: {
-        status: CopyStatus.AVAILABLE
       }
     });
 
-    return updatedLoan;
+    if (updateResult.count === 0) {
+      throw new ApiError(409, 'Loan already returned.');
+    }
+
+    const updatedLoan = await tx.loan.findUnique({
+      where: { id: loan.id },
+      select: LOAN_SELECT
+    });
+
+    return normalizeLoanResponse(updatedLoan);
   }, { maxWait: 5000, timeout: 10000 });
 };
 
@@ -1088,9 +1143,7 @@ export const getAllLoans = async (query) => {
     }
 
     if (bookId) {
-      where.bookCopy = {
-        bookId
-      };
+      where.bookId = bookId;
     }
 
     if (startDate || endDate) {
@@ -1140,7 +1193,7 @@ export const getAllLoans = async (query) => {
     logger.info('[LOAN] Admin loans retrieved successfully', logMeta);
 
     return {
-      loans,
+      loans: normalizeLoansResponse(loans),
       pagination: {
         page,
         limit,

@@ -325,6 +325,22 @@ export const searchMembers = async (filters) => {
  * @param {string} [filters.toDate] - ISO-8601 end date limit
  * @returns {Promise<{items: Array, pagination: Object}>} Paginated search results list and metadata
  */
+const normalizeReportLoan = (loan) => {
+  if (!loan) return loan;
+  if (!loan.bookCopy && loan.book) {
+    return {
+      ...loan,
+      bookCopy: {
+        id: loan.copyId || null,
+        bookId: loan.bookId || loan.book.id,
+        barcode: null,
+        book: loan.book
+      }
+    };
+  }
+  return loan;
+};
+
 export const searchLoans = async (filters) => {
   const { skip, take, page, limit } = buildPagination(filters);
   const orderBy = buildSorting(filters, ['issueDate', 'dueDate', 'returnDate', 'fineAmount', 'createdAt'], 'issueDate');
@@ -335,7 +351,7 @@ export const searchLoans = async (filters) => {
     where.OR = [
       { user: { username: { contains: filters.search, mode: 'insensitive' } } },
       { user: { email: { contains: filters.search, mode: 'insensitive' } } },
-      { bookCopy: { book: { title: { contains: filters.search, mode: 'insensitive' } } } }
+      { book: { title: { contains: filters.search, mode: 'insensitive' } } }
     ];
   }
 
@@ -344,7 +360,7 @@ export const searchLoans = async (filters) => {
   }
 
   if (filters.bookId) {
-    where.bookCopy = { bookId: filters.bookId };
+    where.bookId = filters.bookId;
   }
 
   if (filters.copyId) {
@@ -358,7 +374,7 @@ export const searchLoans = async (filters) => {
   const dateFilter = buildDateRangeFilter(filters, 'issueDate');
   Object.assign(where, dateFilter);
 
-  const [items, totalItems] = await Promise.all([
+  const [rawItems, totalItems] = await Promise.all([
     prisma.loan.findMany({
       where,
       skip,
@@ -367,6 +383,7 @@ export const searchLoans = async (filters) => {
       select: {
         id: true,
         userId: true,
+        bookId: true,
         copyId: true,
         issueDate: true,
         dueDate: true,
@@ -379,6 +396,12 @@ export const searchLoans = async (filters) => {
           select: {
             username: true,
             email: true
+          }
+        },
+        book: {
+          select: {
+            id: true,
+            title: true
           }
         },
         bookCopy: {
@@ -395,6 +418,8 @@ export const searchLoans = async (filters) => {
     }),
     prisma.loan.count({ where })
   ]);
+
+  const items = rawItems.map(normalizeReportLoan);
 
   return {
     items,
@@ -583,6 +608,70 @@ export const searchOrders = async (filters) => {
  * @param {string} [filters.toDate] - ISO-8601 end date limit
  * @returns {Promise<{items: Array, pagination: Object}>} Paginated search results list and metadata
  */
+const OVERDUE_LOAN_SELECT = {
+  id: true,
+  bookId: true,
+  copyId: true,
+  issueDate: true,
+  dueDate: true,
+  user: {
+    select: {
+      username: true,
+      email: true
+    }
+  },
+  book: {
+    select: {
+      title: true,
+      isbn: true
+    }
+  },
+  bookCopy: {
+    select: {
+      barcode: true,
+      book: {
+        select: {
+          title: true,
+          isbn: true
+        }
+      }
+    }
+  }
+};
+
+const mapOverdueLoanItem = (loan, now, msInDay) => {
+  const diffMs = now.getTime() - new Date(loan.dueDate).getTime();
+  const daysOverdue = Math.floor(diffMs / msInDay);
+
+  let computedSeverity = 'LOW';
+  if (daysOverdue > OVERDUE_SEVERITY.MEDIUM_MAX_DAYS) {
+    computedSeverity = 'HIGH';
+  } else if (daysOverdue > OVERDUE_SEVERITY.LOW_MAX_DAYS) {
+    computedSeverity = 'MEDIUM';
+  }
+
+  const bookData = loan.book || loan.bookCopy?.book || null;
+
+  return {
+    loanId: loan.id,
+    issueDate: loan.issueDate,
+    dueDate: loan.dueDate,
+    daysOverdue,
+    severity: computedSeverity,
+    member: {
+      username: loan.user.username,
+      email: loan.user.email
+    },
+    book: {
+      title: bookData?.title || 'Unknown Title',
+      isbn: bookData?.isbn || ''
+    },
+    copy: {
+      barcode: loan.bookCopy?.barcode ?? null
+    }
+  };
+};
+
 export const getOverdueReport = async (filters = {}) => {
   const { memberId, bookId, severity, fromDate, toDate } = filters;
   const { page, limit } = buildPagination(filters);
@@ -611,9 +700,7 @@ export const getOverdueReport = async (filters = {}) => {
   }
 
   if (bookId) {
-    where.bookCopy = {
-      bookId
-    };
+    where.bookId = bookId;
   }
 
   // Intersect date range and severity filters
@@ -651,63 +738,12 @@ export const getOverdueReport = async (filters = {}) => {
     // stable in-memory sort is required for computed fields
     const allItems = await prisma.loan.findMany({
       where,
-      select: {
-        id: true,
-        issueDate: true,
-        dueDate: true,
-        user: {
-          select: {
-            username: true,
-            email: true
-          }
-        },
-        bookCopy: {
-          select: {
-            barcode: true,
-            book: {
-              select: {
-                title: true,
-                isbn: true
-              }
-            }
-          }
-        }
-      }
+      select: OVERDUE_LOAN_SELECT
     });
 
     totalItems = allItems.length;
 
-    // Map computed fields
-    const mappedItems = allItems.map(loan => {
-      const diffMs = now.getTime() - new Date(loan.dueDate).getTime();
-      const daysOverdue = Math.floor(diffMs / msInDay);
-      
-      let computedSeverity = 'LOW';
-      if (daysOverdue > OVERDUE_SEVERITY.MEDIUM_MAX_DAYS) {
-        computedSeverity = 'HIGH';
-      } else if (daysOverdue > OVERDUE_SEVERITY.LOW_MAX_DAYS) {
-        computedSeverity = 'MEDIUM';
-      }
-
-      return {
-        loanId: loan.id,
-        issueDate: loan.issueDate,
-        dueDate: loan.dueDate,
-        daysOverdue,
-        severity: computedSeverity,
-        member: {
-          username: loan.user.username,
-          email: loan.user.email
-        },
-        book: {
-          title: loan.bookCopy.book.title,
-          isbn: loan.bookCopy.book.isbn
-        },
-        copy: {
-          barcode: loan.bookCopy.barcode
-        }
-      };
-    });
+    const mappedItems = allItems.map((loan) => mapOverdueLoanItem(loan, now, msInDay));
 
     // In-memory sort
     mappedItems.sort((a, b) => {
@@ -736,64 +772,14 @@ export const getOverdueReport = async (filters = {}) => {
         skip,
         take,
         orderBy,
-        select: {
-          id: true,
-          issueDate: true,
-          dueDate: true,
-          user: {
-            select: {
-              username: true,
-              email: true
-            }
-          },
-          bookCopy: {
-            select: {
-              barcode: true,
-              book: {
-                select: {
-                  title: true,
-                  isbn: true
-                }
-              }
-            }
-          }
-        }
+        select: OVERDUE_LOAN_SELECT
       }),
       prisma.loan.count({ where })
     ]);
 
     totalItems = count;
 
-    items = dbItems.map(loan => {
-      const diffMs = now.getTime() - new Date(loan.dueDate).getTime();
-      const daysOverdue = Math.floor(diffMs / msInDay);
-      
-      let computedSeverity = 'LOW';
-      if (daysOverdue > OVERDUE_SEVERITY.MEDIUM_MAX_DAYS) {
-        computedSeverity = 'HIGH';
-      } else if (daysOverdue > OVERDUE_SEVERITY.LOW_MAX_DAYS) {
-        computedSeverity = 'MEDIUM';
-      }
-
-      return {
-        loanId: loan.id,
-        issueDate: loan.issueDate,
-        dueDate: loan.dueDate,
-        daysOverdue,
-        severity: computedSeverity,
-        member: {
-          username: loan.user.username,
-          email: loan.user.email
-        },
-        book: {
-          title: loan.bookCopy.book.title,
-          isbn: loan.bookCopy.book.isbn
-        },
-        copy: {
-          barcode: loan.bookCopy.barcode
-        }
-      };
-    });
+    items = dbItems.map((loan) => mapOverdueLoanItem(loan, now, msInDay));
   }
 
   return {
@@ -1065,7 +1051,7 @@ const buildMemberStatistics = async (memberId, loaded, targets, isPaginatedDbQue
     fallbackPromises.push(
       prisma.loan.groupBy({
         by: ['status'],
-        where: { userId: memberId, bookCopy: { book: { isDeleted: false } } },
+        where: { userId: memberId, book: { isDeleted: false } },
         _count: { id: true },
         _sum: { fineAmount: true }
       })
@@ -1073,7 +1059,7 @@ const buildMemberStatistics = async (memberId, loaded, targets, isPaginatedDbQue
     fallbackKeys.push('loansGroupBy');
 
     fallbackPromises.push(prisma.loan.findMany({
-      where: { userId: memberId, status: LoanStatus.RETURNED, bookCopy: { book: { isDeleted: false } } },
+      where: { userId: memberId, status: LoanStatus.RETURNED, book: { isDeleted: false } },
       select: { issueDate: true, returnDate: true }
     }));
     fallbackKeys.push('loanHistoryData');
@@ -1254,7 +1240,7 @@ export const getMemberReport = async (params = {}) => {
   const loanWhere = {
     userId: memberId,
     status: { in: [LoanStatus.BORROWED, LoanStatus.OVERDUE] },
-    bookCopy: { book: { isDeleted: false } }
+    book: { isDeleted: false }
   };
   if (fromDate) loanWhere.issueDate = { ...loanWhere.issueDate, gte: new Date(fromDate) };
   if (toDate) loanWhere.issueDate = { ...loanWhere.issueDate, lte: new Date(toDate) };
@@ -1262,7 +1248,7 @@ export const getMemberReport = async (params = {}) => {
   const loanHistWhere = {
     userId: memberId,
     status: LoanStatus.RETURNED,
-    bookCopy: { book: { isDeleted: false } }
+    book: { isDeleted: false }
   };
   if (fromDate) loanHistWhere.returnDate = { ...loanHistWhere.returnDate, gte: new Date(fromDate) };
   if (toDate) loanHistWhere.returnDate = { ...loanHistWhere.returnDate, lte: new Date(toDate) };
@@ -1409,8 +1395,8 @@ export const getMemberReport = async (params = {}) => {
     member,
     summary,
     activity: {
-      loans: paginatedLoans,
-      loanHistory: paginatedLoanHistory,
+      loans: paginatedLoans.map(normalizeReportLoan),
+      loanHistory: paginatedLoanHistory.map(normalizeReportLoan),
       reservations: paginatedReservations,
       orders: paginatedOrders,
       reviews: paginatedReviews

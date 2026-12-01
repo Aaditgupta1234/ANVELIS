@@ -10,9 +10,30 @@
  * Prisma query select mapping for retrieving Loan database entries.
  * @type {Object}
  */
+const LOAN_BOOK_SELECT = {
+  id: true,
+  title: true,
+  isbn: true,
+  coverImage: true,
+  coverImagePath: true,
+  pdfUrl: true,
+  pdfPath: true,
+  authors: {
+    select: {
+      author: {
+        select: {
+          id: true,
+          fullName: true
+        }
+      }
+    }
+  }
+};
+
 export const LOAN_SELECT = {
   id: true,
   userId: true,
+  bookId: true,
   copyId: true,
   issueDate: true,
   dueDate: true,
@@ -29,6 +50,9 @@ export const LOAN_SELECT = {
       email: true
     }
   },
+  book: {
+    select: LOAN_BOOK_SELECT
+  },
   bookCopy: {
     select: {
       id: true,
@@ -41,25 +65,7 @@ export const LOAN_SELECT = {
       createdAt: true,
       updatedAt: true,
       book: {
-        select: {
-          id: true,
-          title: true,
-          isbn: true,
-          coverImage: true,
-          coverImagePath: true,
-          pdfUrl: true,
-          pdfPath: true,
-          authors: {
-            select: {
-              author: {
-                select: {
-                  id: true,
-                  fullName: true
-                }
-              }
-            }
-          }
-        }
+        select: LOAN_BOOK_SELECT
       }
     }
   }

@@ -18,10 +18,32 @@ const ALLOWED_LOAN_STATUSES = Object.freeze(Object.values(LoanStatus));
 const ALLOWED_QUERY_SORT_FIELDS = Object.freeze(['issueDate', 'dueDate', 'returnDate', 'createdAt']);
 
 /** Module-level constant: hoisted to avoid per-request array allocation in borrowBookValidator. */
-const ALLOWED_BORROW_KEYS = Object.freeze(['bookCopyId']);
+const ALLOWED_BORROW_KEYS = Object.freeze(['bookCopyId', 'bookId']);
+
+const validateUuidField = (value, fieldName, errors) => {
+  if (value === undefined || value === null) {
+    errors.push({ field: fieldName, message: `${fieldName} is required.` });
+    return null;
+  }
+  if (typeof value !== 'string') {
+    errors.push({ field: fieldName, message: `${fieldName} must be a string.` });
+    return null;
+  }
+  const trimmed = value.trim();
+  if (trimmed === '') {
+    errors.push({ field: fieldName, message: `${fieldName} cannot be empty.` });
+    return null;
+  }
+  if (!UUID_REGEX.test(trimmed)) {
+    errors.push({ field: fieldName, message: `${fieldName} must be a valid UUID.` });
+    return null;
+  }
+  return trimmed;
+};
 
 /**
- * Validator middleware for borrowing a book copy (Admin Borrow workflow).
+ * Validator middleware for borrowing a book (Admin Borrow workflow).
+ * Accepts { userId, copyId } (legacy/existing contract) or { userId, bookId }.
  *
  * ARCHITECTURAL CONTEXT:
  * This validator requires both userId and copyId in the request body, supporting
@@ -38,7 +60,7 @@ const ALLOWED_BORROW_KEYS = Object.freeze(['bookCopyId']);
  */
 export const borrowValidator = (req, res, next) => {
   const errors = [];
-  const { userId, copyId } = req.body;
+  const { userId, copyId, bookId } = req.body;
 
   if (userId === undefined || userId === null || !validateUUID(userId)) {
     errors.push({ field: 'userId', message: 'userId is required and must be a valid UUID.' });
@@ -46,10 +68,23 @@ export const borrowValidator = (req, res, next) => {
     req.body.userId = userId.trim();
   }
 
-  if (copyId === undefined || copyId === null || !validateUUID(copyId)) {
+  if (bookId !== undefined && bookId !== null && (copyId === undefined || copyId === null)) {
+    if (!validateUUID(bookId)) {
+      errors.push({ field: 'bookId', message: 'bookId must be a valid UUID.' });
+    } else {
+      req.body.bookId = bookId.trim();
+    }
+  } else if (copyId === undefined || copyId === null || !validateUUID(copyId)) {
     errors.push({ field: 'copyId', message: 'copyId is required and must be a valid UUID.' });
   } else {
     req.body.copyId = copyId.trim();
+    if (bookId !== undefined && bookId !== null) {
+      if (!validateUUID(bookId)) {
+        errors.push({ field: 'bookId', message: 'bookId must be a valid UUID.' });
+      } else {
+        req.body.bookId = bookId.trim();
+      }
+    }
   }
 
   if (errors.length > 0) {
@@ -99,7 +134,7 @@ export const returnValidator = loanIdParamValidator;
  * @param {import('express').NextFunction} next - Express next function
  */
 export const queryLoansValidator = (req, res, next) => {
-  const { page, limit, sortBy, sortOrder, status, userId, copyId } = req.query;
+  const { page, limit, sortBy, sortOrder, status, userId, copyId, bookId } = req.query;
 
   // 1. Pagination Validation & Normalization
   const pageRes = validatePagination(page, limit);
@@ -133,6 +168,14 @@ export const queryLoansValidator = (req, res, next) => {
       errors.push({ field: 'copyId', message: 'copyId must be a valid UUID.' });
     } else {
       req.query.copyId = String(copyId).trim();
+    }
+  }
+
+  if (bookId !== undefined && bookId !== null) {
+    if (!validateUUID(bookId)) {
+      errors.push({ field: 'bookId', message: 'bookId must be a valid UUID.' });
+    } else {
+      req.query.bookId = String(bookId).trim();
     }
   }
 
@@ -236,22 +279,17 @@ export const borrowBookValidator = (req, res, next) => {
     });
   }
 
-  // 2. Validate bookCopyId
-  const { bookCopyId } = requestBody;
+  // 2. Validate bookId or bookCopyId (preserving bookCopyId contract for unmodified clients)
+  const { bookCopyId, bookId } = requestBody;
   let validatedBookCopyId = null;
+  let validatedBookId = null;
 
-  if (bookCopyId === undefined || bookCopyId === null) {
-    errors.push({ field: 'bookCopyId', message: 'bookCopyId is required.' });
-  } else if (typeof bookCopyId !== 'string') {
-    errors.push({ field: 'bookCopyId', message: 'bookCopyId must be a string.' });
+  if (bookId !== undefined && bookId !== null && (bookCopyId === undefined || bookCopyId === null)) {
+    validatedBookId = validateUuidField(bookId, 'bookId', errors);
   } else {
-    const trimmed = bookCopyId.trim();
-    if (trimmed === '') {
-      errors.push({ field: 'bookCopyId', message: 'bookCopyId cannot be empty.' });
-    } else if (!UUID_REGEX.test(trimmed)) {
-      errors.push({ field: 'bookCopyId', message: 'bookCopyId must be a valid UUID.' });
-    } else {
-      validatedBookCopyId = trimmed;
+    validatedBookCopyId = validateUuidField(bookCopyId, 'bookCopyId', errors);
+    if (bookId !== undefined && bookId !== null) {
+      validatedBookId = validateUuidField(bookId, 'bookId', errors);
     }
   }
 
@@ -259,8 +297,13 @@ export const borrowBookValidator = (req, res, next) => {
     return sendError(res, 400, 'Validation failed.', errors);
   }
 
-  // 3. Assign normalized/trimmed value after validation successfully completes
-  req.body.bookCopyId = validatedBookCopyId;
+  // 3. Assign normalized/trimmed values after validation successfully completes
+  if (validatedBookCopyId !== null) {
+    req.body.bookCopyId = validatedBookCopyId;
+  }
+  if (validatedBookId !== null) {
+    req.body.bookId = validatedBookId;
+  }
 
   next();
 };

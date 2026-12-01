@@ -20,14 +20,14 @@ import { logger } from '../config/logger.js';
  */
 export const borrowBook = async (req, res, next) => {
   try {
-    const { userId, copyId } = req.body;
-    const loan = await loanService.borrowBook({ userId, copyId });
+    const { userId, copyId, bookId } = req.body;
+    const loan = await loanService.borrowBook({ userId, copyId, bookId });
 
-    logger.info(`[LOAN] Book borrowed: loanId=${loan.id} userId=${userId} copyId=${copyId}`);
+    logger.info(`[LOAN] Book borrowed: loanId=${loan.id} userId=${userId} bookId=${loan.bookId || bookId || ''} copyId=${copyId || ''}`);
 
     return sendSuccess(res, 201, loan, 'Book borrowed successfully.');
   } catch (error) {
-    logger.warn(`[LOAN] Borrow failed: copyId=${req.body?.copyId} userId=${req.body?.userId} reason=${error.message}`);
+    logger.warn(`[LOAN] Borrow failed: copyId=${req.body?.copyId} bookId=${req.body?.bookId} userId=${req.body?.userId} reason=${error.message}`);
     next(error);
   }
 };
@@ -229,10 +229,10 @@ export const renewLoan = async (req, res, next) => {
  */
 export const memberBorrowBook = async (req, res, next) => {
   try {
-    const { bookCopyId } = req.body;
+    const { bookCopyId, bookId } = req.body;
     const userId = req.user.id;
 
-    const loan = await loanService.memberBorrowBook({ userId, bookCopyId });
+    const loan = await loanService.memberBorrowBook({ userId, bookCopyId, bookId });
 
     return sendSuccess(res, 201, loan, 'Book borrowed successfully.');
   } catch (error) {

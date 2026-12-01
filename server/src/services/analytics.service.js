@@ -87,26 +87,20 @@ const getMostBorrowedBooks = async (filter, limit) => {
     where: {
       status: LoanStatus.RETURNED,
       ...filter,
-      bookCopy: {
-        book: {
-          isDeleted: false
-        }
+      book: {
+        isDeleted: false
       }
     },
     select: {
-      bookCopy: {
+      book: {
         select: {
-          book: {
+          id: true,
+          title: true,
+          authors: {
             select: {
-              id: true,
-              title: true,
-              authors: {
+              author: {
                 select: {
-                  author: {
-                    select: {
-                      fullName: true
-                    }
-                  }
+                  fullName: true
                 }
               }
             }
@@ -118,7 +112,7 @@ const getMostBorrowedBooks = async (filter, limit) => {
 
   const bookMap = {};
   for (const loan of loans) {
-    const book = loan.bookCopy?.book;
+    const book = loan.book || loan.bookCopy?.book;
     if (!book) continue;
 
     let authorName = '';
@@ -193,25 +187,19 @@ const getTopBorrowedCategories = async (filter) => {
   const loans = await prisma.loan.findMany({
     where: {
       ...filter,
-      bookCopy: {
-        book: {
-          isDeleted: false
-        }
+      book: {
+        isDeleted: false
       }
     },
     select: {
-      bookCopy: {
+      book: {
         select: {
-          book: {
+          categories: {
             select: {
-              categories: {
+              category: {
                 select: {
-                  category: {
-                    select: {
-                      id: true,
-                      name: true
-                    }
-                  }
+                  id: true,
+                  name: true
                 }
               }
             }
@@ -223,7 +211,7 @@ const getTopBorrowedCategories = async (filter) => {
 
   const categoryMap = {};
   for (const loan of loans) {
-    const categories = loan.bookCopy?.book?.categories || [];
+    const categories = loan.book?.categories || loan.bookCopy?.book?.categories || [];
     for (const bc of categories) {
       const cat = bc.category;
       if (!cat) continue;

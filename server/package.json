@@ -7,12 +7,8 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "seed": "npx prisma db seed",
     "sync-copies": "node prisma/sync_copies.js",
     "lint": "echo \"No linter configured yet\""
-  },
-  "prisma": {
-    "seed": "node prisma/seed.js"
   },
   "keywords": [
     "library",

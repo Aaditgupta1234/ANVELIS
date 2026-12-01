@@ -391,7 +391,7 @@ GOOGLE_CLIENT_SECRET=your_google_client_secret
 
 ## 💻 Running Locally
 
-### Step 1: Initialize Database Migrations & Seeds
+### Step 1: Initialize Database Migrations
 Inside the `server/` directory, run the Prisma migration command to prepare your PostgreSQL database schema:
 
 ```bash
